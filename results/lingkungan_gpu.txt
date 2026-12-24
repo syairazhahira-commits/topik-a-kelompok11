@@ -1,0 +1,2 @@
+gpu (name, driver): Tesla T4, 580.82.07
+cupy 14.0.1
