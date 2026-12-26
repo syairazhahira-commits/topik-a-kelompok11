@@ -49,6 +49,7 @@ Thermal throttling tidak dipantau.
 | RAM | 12 GiB |
 
 Spesifikasi lengkap juga tercatat otomatis di `results/lingkungan_cpu.txt` dan `results/lingkungan_gpu.txt`.
+Topologi: satu node CPU (laptop) dan satu node GPU (Google Colab). Tidak ada komunikasi antar-node. Data dibangkitkan secara identik di kedua mesin dengan skrip dan seed yang sama, sehingga tidak dipindahkan antar-mesin.
 
 ## Cara menjalankan ulang
 
@@ -81,6 +82,7 @@ Hasil ini berasal dari `results/cpu_topik_a.csv` (run dengan charger dan Best Pe
 - Titik impas (N terkecil saat GPU lebih cepat dari CPU terbaik): korelasi pada 10⁴, dengan dan tanpa transfer. FFT pada 10⁵.
 - Error relatif GPU terhadap referensi CPU maksimum 2,9 × 10⁻⁷, jauh di bawah ambang 10⁻⁴.
 - Waktu pemanasan (kompilasi Numba dan pembuatan plan cuFFT) dicatat sebagai baris `warmup` dan tidak masuk median.
+Statistik: median, rata-rata, dan standar deviasi dihitung dari results/cpu_topik_a.csv (fase inti). Baris warmup di results/gpu_topik_a.csv mencatat waktu panggilan pertama (cold-start) yang tidak masuk median.
 
 ## Keterbatasan
 
@@ -92,6 +94,8 @@ Hasil ini berasal dari `results/cpu_topik_a.csv` (run dengan charger dan Best Pe
 - Perbandingan dilakukan lintas mesin (CPU laptop, GPU Colab). Spesifikasi kedua mesin dilaporkan di atas.
 - Versi Python berbeda: 3.14 di laptop, 3.13 di Colab.
 - Daftar pustaka dibuat dengan `pip freeze` (`requirements.txt`), bukan lock file `uv` yang diminta TOR.
+- Pengukuran 8 thread pada laptop 4 core fisik termasuk oversubscription.
+- Profil memori (RAM dan memori GPU saat benchmark berjalan) belum diukur.
 
 ## Struktur repositori
 
@@ -110,4 +114,4 @@ results/     CSV mentah, ringkasan, grafik PNG, catatan lingkungan, dan hasil uj
 
 ## Penggunaan AI
 
-Asisten AI (Claude) membantu menulis draf kode benchmark, kernel GPU, skrip analisis, dan kerangka README. Semua angka di README dan file CSV berasal dari eksekusi kode di laptop dan Colab. Tidak ada angka yang dibuat atau diubah oleh AI. Kelompok bertanggung jawab memahami dan menjelaskan setiap bagian kode dan hasilnya.
+Asisten AI (Claude) membantu menulis draf kode benchmark, kernel GPU, skrip analisis, kerangka README, draf paper IEEE, dan slide demo. Dosen mengizinkan penggunaan AI secara penuh dengan syarat setiap anggota memahami isinya. Semua angka di README dan file CSV berasal dari eksekusi kode di laptop dan Colab. Tidak ada angka yang dibuat atau diubah oleh AI. Kelompok bertanggung jawab memahami dan menjelaskan setiap bagian kode dan hasilnya.
