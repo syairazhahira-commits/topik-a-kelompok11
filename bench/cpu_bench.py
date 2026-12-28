@@ -44,7 +44,7 @@ def catat(w, pendekatan, N, p, fungsi, *args, ulang):
         w.writerow([pendekatan, N, p, run, "inti", time.perf_counter() - t0])
 
 
-def catat_lingkungan(p_list):
+def catat_lingkungan(p_list, kondisi):
     cpu = "tidak diketahui"
     try:
         for baris in Path("/proc/cpuinfo").read_text().splitlines():
@@ -63,6 +63,8 @@ def catat_lingkungan(p_list):
         f.write(f"core logis: {os.cpu_count()}\n")
         f.write(f"numpy {np.__version__}, scipy {scipy.__version__}, numba {numba.__version__}\n")
         f.write(f"p yang diuji: {p_list}\n")
+        f.write(f"kondisi daya dan performa: {kondisi}\n")
+        f.write("thermal throttling: tidak dipantau\n")
 
 
 def main():
@@ -70,11 +72,12 @@ def main():
     ap.add_argument("--p", default="1,2", help="daftar jumlah thread, mis. 1,2,4,8")
     ap.add_argument("--ukuran", default="10000,100000,1000000,10000000")
     ap.add_argument("--ulang", type=int, default=5)
+    ap.add_argument("--kondisi", default="tidak dicatat", help="contoh: dengan charger, mode Best Performance")
     args = ap.parse_args()
     P = [int(x) for x in args.p.split(",")]
     UKURAN = [int(x) for x in args.ukuran.split(",")]
 
-    catat_lingkungan(P)
+    catat_lingkungan(P, args.kondisi)
     stream = np.load(DATA, mmap_mode="r")
     HASIL.parent.mkdir(parents=True, exist_ok=True)
     with open(HASIL, "w", newline="") as f:
@@ -83,6 +86,7 @@ def main():
         for N in UKURAN:
             x = np.array(stream[:N])
             catat(w, "fft_seq", N, 1, fft_seq, x, ulang=args.ulang)
+            catat(w, "fft_numpy", N, 1, np.fft.fft, x, ulang=args.ulang)
             for p in P:
                 catat(w, "fft_cpu", N, p, fft_cpu, x, p, ulang=args.ulang)
             catat(w, "korelasi_seq", N, 1, korelasi_seq, x, TEMPLATE, ulang=args.ulang)
