@@ -53,36 +53,34 @@ Topologi: satu node CPU (laptop) dan satu node GPU (Google Colab). Tidak ada kom
 
 ## Cara menjalankan ulang
 
+Semua eksperimen CPU, memori, dan analisis dijalankan dengan satu perintah dari folder proyek:
+
 ```bash
-pip install -r requirements.txt
-python data/download_verified_datasets.py verify --topik A
-python -m pytest tests/ -q
-python bench/cpu_bench.py --p 1,2,4,8     # di laptop, charger tercolok, mode Best Performance
-python bench/gpu_bench.py                 # di Google Colab (GPU T4), folder proyek yang sama
-python results/analisis_dan_grafik.py     # membaca kedua file CSV di results/
+bash bench/jalankan_semua.sh "dengan charger, mode Best Performance"
 ```
 
-Tes di laptop menghasilkan `2 passed, 1 skipped` (tes GPU dilewati karena tidak ada GPU). Di Colab, hasilnya `4 passed`.
+GPU dijalankan terpisah di Google Colab (`bench/gpu_bench.py`), karena laptop tidak punya GPU. Tes di laptop menghasilkan `3 passed, 1 skipped`. Di Colab, hasilnya `4 passed`.
 
 ## Hasil utama
 
-Hasil ini berasal dari `results/cpu_topik_a.csv` (run dengan charger dan Best Performance) dan `results/gpu_topik_a.csv`. Angka berupa median 5 run, dalam detik, untuk N = 10⁷ sampel.
+Hasil ini berasal dari `results/cpu_topik_a.csv` (sepuluh run, dengan charger dan mode Best Performance) dan `results/gpu_topik_a.csv`. Angka berupa median, dalam detik, untuk N = 10⁷ sampel.
 
 | Pendekatan | Waktu (s) | Speedup terhadap 1 thread |
 |---|---|---|
-| Korelasi CPU, 1 thread | 3,737 | 1,00 |
-| Korelasi CPU, 2 thread | 2,270 | 1,65 |
-| Korelasi CPU, 4 thread | 1,528 | 2,45 |
-| Korelasi CPU, 8 thread | 1,278 | 2,93 |
-| FFT CPU, 1 thread | 0,223 | 1,00 |
-| FFT CPU, 2 / 4 / 8 thread | 0,224 / 0,224 / 0,222 | sekitar 1,00 |
+| Korelasi CPU, 1 thread | 3,688 | 1,00 |
+| Korelasi CPU, 2 thread | 2,194 | 1,68 |
+| Korelasi CPU, 4 thread | 1,597 | 2,31 |
+| Korelasi CPU, 8 thread | 1,340 | 2,75 |
+| FFT CPU, 1 thread | 0,243 | 1,00 |
+| FFT CPU, 8 thread | 0,226 | 1,08 |
 | Korelasi GPU (kirim + hitung + ambil) | 0,076 | — |
 | FFT GPU (kirim + hitung + ambil) | 0,056 | — |
 
-- Titik impas (N terkecil saat GPU lebih cepat dari CPU terbaik): korelasi pada 10⁴, dengan dan tanpa transfer. FFT pada 10⁵.
-- Error relatif GPU terhadap referensi CPU maksimum 2,9 × 10⁻⁷, jauh di bawah ambang 10⁻⁴.
-- Waktu pemanasan (kompilasi Numba dan pembuatan plan cuFFT) dicatat sebagai baris `warmup` dan tidak masuk median.
-Statistik: median, rata-rata, dan standar deviasi dihitung dari results/cpu_topik_a.csv (fase inti). Baris warmup di results/gpu_topik_a.csv mencatat waktu panggilan pertama (cold-start) yang tidak masuk median.
+- Titik impas: korelasi pada 10.000 sampel, FFT pada 100.000 sampel.
+- Error relatif GPU maksimum 2,9 × 10⁻⁷ (ambang 10⁻⁴).
+- Statistik (median, rata-rata, simpangan baku) dan semua angka turunan dihasilkan oleh `results/analisis_dan_grafik.py` ke `results/angka_turunan.txt`.
+- Profil memori dihasilkan oleh `bench/memori.py` ke `results/memori_topik_a.csv`.
+- Waktu pemanasan (cold-start) GPU ada di baris `warmup` pada `results/gpu_topik_a.csv`, dan tidak masuk median.
 
 ## Keterbatasan
 
@@ -95,7 +93,7 @@ Statistik: median, rata-rata, dan standar deviasi dihitung dari results/cpu_topi
 - Versi Python berbeda: 3.14 di laptop, 3.13 di Colab.
 - Daftar pustaka dibuat dengan `pip freeze` (`requirements.txt`), bukan lock file `uv` yang diminta TOR.
 - Pengukuran 8 thread pada laptop 4 core fisik termasuk oversubscription.
-- Profil memori (RAM dan memori GPU saat benchmark berjalan) belum diukur.
+- Profil memori hanya mengukur RAM proses CPU, bukan memori GPU, dengan pengambilan sampel tiap 5 ms.
 
 ## Struktur repositori
 
@@ -114,4 +112,6 @@ results/     CSV mentah, ringkasan, grafik PNG, catatan lingkungan, dan hasil uj
 
 ## Penggunaan AI
 
-Asisten AI (Claude) membantu menulis draf kode benchmark, kernel GPU, skrip analisis, kerangka README, draf paper IEEE, dan slide demo. Dosen mengizinkan penggunaan AI secara penuh dengan syarat setiap anggota memahami isinya. Semua angka di README dan file CSV berasal dari eksekusi kode di laptop dan Colab. Tidak ada angka yang dibuat atau diubah oleh AI. Kelompok bertanggung jawab memahami dan menjelaskan setiap bagian kode dan hasilnya.
+Alat AI yang digunakan adalah Claude (Anthropic) melalui antarmuka chat. Penggunaannya meliputi: menulis draf kode benchmark, kernel korelasi CUDA, skrip analisis, dan tes; menyusun draf README, teks paper, dan kerangka slide; menyunting bahasa; serta membantu menyusun pembahasan dari hasil pengukuran.
+
+Semua angka dalam paper dan README berasal dari file log di folder results yang dihasilkan oleh eksekusi kode, dan tidak ada angka yang dibuat atau diubah oleh AI. Daftar referensi awalnya disusun dengan bantuan AI, sehingga setiap referensi perlu diperiksa terhadap sumber aslinya. Kelompok bertanggung jawab atas isi dan memahami kode serta hasil yang dilaporkan.
