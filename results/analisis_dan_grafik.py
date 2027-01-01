@@ -125,10 +125,14 @@ for p in P_LIST:
 
 tulis("\n2. Model Amdahl dengan f = median(e pada 2 dan 4 thread) per N")
 for N in Ns:
-    e = ringkas_cpu[(ringkas_cpu.keluarga == "korelasi") & (ringkas_cpu.N == N) & (ringkas_cpu.p.isin([2, 4]))]["karp_flatt"]
-    if e.isna().all():
+    e = ringkas_cpu[(ringkas_cpu.keluarga == "korelasi") & (ringkas_cpu.N == N) & (ringkas_cpu.p.isin([2, 4]))]["karp_flatt"].dropna()
+    if e.empty:
         continue
-    f = float(np.nanmedian(e))
+    if not ((e >= 0) & (e <= 1)).all():
+        tulis(f"   N={N:>10,}: TIDAK VALID (nilai e = {', '.join(koma(v, 2) for v in e)} di luar 0-1). "
+              f"Data tidak stabil, ulangi pengukuran.".replace(",", "."))
+        continue
+    f = float(np.median(e))
     p8 = 8 if 8 in P_LIST else max(P_LIST)
     pred = 1 / (f + (1 - f) / p8)
     meas = float(ringkas_cpu[(ringkas_cpu.keluarga == "korelasi") & (ringkas_cpu.N == N) & (ringkas_cpu.p == p8)]["S_relatif"].iloc[0])
@@ -158,12 +162,17 @@ for fam in ["korelasi", "fft"]:
         tulis(f"   {fam}: GPU {koma(1 / tot, 1)} blok/detik, CPU terbaik {koma(1 / cpu_terbaik(fam, N_MAX), 1)} blok/detik")
 
 tulis("\n6. Koefisien variasi (simpangan baku / median) pada N terbesar")
-for p in P_LIST:
-    m = nilai("korelasi_par", N_MAX, p); s = nilai("korelasi_par", N_MAX, p, "std")
-    tulis(f"   korelasi p={p}: {koma(100 * s / m, 1)} %")
-for p in [min(P_LIST), max(P_LIST)]:
-    m = nilai("fft_cpu", N_MAX, p); s = nilai("fft_cpu", N_MAX, p, "std")
-    tulis(f"   fft p={p}: {koma(100 * s / m, 1)} %")
+cv_bermasalah = []
+for nama, pl in [("korelasi_par", P_LIST), ("fft_cpu", [min(P_LIST), max(P_LIST)])]:
+    for p in pl:
+        m = nilai(nama, N_MAX, p); s_ = nilai(nama, N_MAX, p, "std")
+        cv = 100 * s_ / m
+        tulis(f"   {nama} p={p}: {koma(cv, 1)} %")
+        if cv > 10:
+            cv_bermasalah.append(f"{nama} p={p} ({koma(cv, 1)} %)")
+if cv_bermasalah:
+    tulis("   PERINGATAN: koefisien variasi di atas 10 % pada " + ", ".join(cv_bermasalah) +
+          ". Pengukuran tidak stabil. Tutup aplikasi latar belakang dan ulangi bagian CPU.")
 
 tulis("\n7. Titik impas (N terkecil saat GPU lebih cepat dari CPU terbaik)")
 for (fam, kol), n in BE.items():

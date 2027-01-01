@@ -1,0 +1,71 @@
+ANGKA TURUNAN (dihasilkan otomatis dari CSV; ukuran terbesar N = 10.000.000)
+======================================================================
+
+1. Speedup korelasi CPU pada N terbesar
+   baseline absolut korelasi_seq: 3,312 detik
+   p=1: median 3,6880 s, rata-rata 3,7012 ± 0,0674 s, S rel 1,00, S abs 0,90, E 1,00
+   p=2: median 2,1944 s, rata-rata 2,2439 ± 0,1593 s, S rel 1,68, S abs 1,51, E 0,84
+   p=4: median 1,5965 s, rata-rata 1,5832 ± 0,1090 s, S rel 2,31, S abs 2,07, E 0,58
+   p=8: median 1,3401 s, rata-rata 1,3683 ± 0,1018 s, S rel 2,75, S abs 2,47, E 0,34
+
+2. Model Amdahl dengan f = median(e pada 2 dan 4 thread) per N
+   N=    10.000: f = 0.296. prediksi S(8) = 2.60. terukur = 2.16
+   N=   100.000: TIDAK VALID (nilai e = -0.05. 0.31 di luar 0-1). Data tidak stabil. ulangi pengukuran.
+   N= 1.000.000: f = 0.156. prediksi S(8) = 3.82. terukur = 3.29
+   N=10.000.000: f = 0.217. prediksi S(8) = 3.18. terukur = 2.75
+
+3. Rasio GPU terhadap CPU terbaik (korelasi dan FFT)
+   korelasi N=    10.000: CPU terbaik 1.877 ms. GPU total 0.215 ms (rasio 8.7x). GPU kernel (rasio 29.5x)
+   korelasi N=   100.000: CPU terbaik 14.476 ms. GPU total 0.700 ms (rasio 20.7x). GPU kernel (rasio 62.8x)
+   korelasi N= 1.000.000: CPU terbaik 106.536 ms. GPU total 6.503 ms (rasio 16.4x). GPU kernel (rasio 55.1x)
+   korelasi N=10.000.000: CPU terbaik 1340.108 ms. GPU total 76.466 ms (rasio 17.5x). GPU kernel (rasio 60.0x)
+   fft      N=    10.000: CPU terbaik 0.057 ms. GPU total 0.219 ms (rasio 0.3x). GPU kernel (rasio 0.8x)
+   fft      N=   100.000: CPU terbaik 0.706 ms. GPU total 0.597 ms (rasio 1.2x). GPU kernel (rasio 6.3x)
+   fft      N= 1.000.000: CPU terbaik 16.305 ms. GPU total 5.044 ms (rasio 3.2x). GPU kernel (rasio 38.1x)
+   fft      N=10.000.000: CPU terbaik 225.839 ms. GPU total 56.246 ms (rasio 4.0x). GPU kernel (rasio 80.7x)
+
+4. Bandwidth efektif transfer pada N terbesar (bytes = N x 8, GB = 1e9)
+   fft: kirim 3,68 GB/s, ambil 2,51 GB/s
+   korelasi: kirim 3,66 GB/s, ambil 2,50 GB/s
+
+5. Throughput: blok per detik pada N terbesar
+   korelasi: GPU 13,1 blok/detik, CPU terbaik 0,7 blok/detik
+   fft: GPU 17,8 blok/detik, CPU terbaik 4,4 blok/detik
+
+6. Koefisien variasi (simpangan baku / median) pada N terbesar
+   korelasi_par p=1: 1,8 %
+   korelasi_par p=2: 7,3 %
+   korelasi_par p=4: 6,8 %
+   korelasi_par p=8: 7,6 %
+   fft_cpu p=1: 17,0 %
+   fft_cpu p=8: 0,7 %
+   PERINGATAN: koefisien variasi di atas 10 % pada fft_cpu p=1 (17,0 %). Pengukuran tidak stabil. Tutup aplikasi latar belakang dan ulangi bagian CPU.
+
+7. Titik impas (N terkecil saat GPU lebih cepat dari CPU terbaik)
+   fft      GPU total (dengan transfer)   : 100000
+   fft      GPU kernel saja               : 100000
+   korelasi GPU total (dengan transfer)   : 10000
+   korelasi GPU kernel saja               : 10000
+
+8. Waktu pemanasan GPU (panggilan pertama, dicatat terpisah dari median)
+   fft      N=    10.000: tahap hitung pertama 8.04 ms (pemakaian biasa 0.074 ms)
+   fft      N=   100.000: tahap hitung pertama 0.87 ms (pemakaian biasa 0.113 ms)
+   fft      N= 1.000.000: tahap hitung pertama 1.27 ms (pemakaian biasa 0.428 ms)
+   fft      N=10.000.000: tahap hitung pertama 3.83 ms (pemakaian biasa 2.799 ms)
+   korelasi N=    10.000: tahap hitung pertama 22.72 ms (pemakaian biasa 0.064 ms)
+   korelasi N=   100.000: tahap hitung pertama 0.23 ms (pemakaian biasa 0.231 ms)
+   korelasi N= 1.000.000: tahap hitung pertama 1.93 ms (pemakaian biasa 1.933 ms)
+   korelasi N=10.000.000: tahap hitung pertama 22.32 ms (pemakaian biasa 22.323 ms)
+
+9. Profil memori (puncak RSS, median dari pengulangan)
+   fft_seq      p=1: puncak 444,8 MB, kenaikan 161,8 MB
+   fft_numpy    p=1: puncak 923,8 MB, kenaikan 640,8 MB
+   fft_cpu      p=1: puncak 444,8 MB, kenaikan 161,8 MB
+   fft_cpu      p=2: puncak 444,7 MB, kenaikan 161,8 MB
+   fft_cpu      p=4: puncak 444,9 MB, kenaikan 161,8 MB
+   fft_cpu      p=8: puncak 444,8 MB, kenaikan 161,8 MB
+   korelasi_seq p=1: puncak 422,5 MB, kenaikan 139,5 MB
+   korelasi_par p=1: puncak 425,1 MB, kenaikan 142,1 MB
+   korelasi_par p=2: puncak 425,1 MB, kenaikan 142,1 MB
+   korelasi_par p=4: puncak 425,1 MB, kenaikan 142,1 MB
+   korelasi_par p=8: puncak 425,2 MB, kenaikan 142,1 MB
